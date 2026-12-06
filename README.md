@@ -16,7 +16,7 @@ Build the local search index and start the server. Ollama runs chat and embeddin
 
 ```powershell
 uv run rag-ingest
-uv run rag
+uv run --no-sync python -m uvicorn rag.api:app
 ```
 
 Open the [chat page](http://127.0.0.1:8000/) or the [interactive API docs](http://127.0.0.1:8000/docs). Rerun ingestion after changing the Markdown documents or switching embedding models.
@@ -43,19 +43,22 @@ src/rag/
   schemas.py     API request and response types
   service.py     Retrieval and answer generation
   ingest.py      Markdown indexing
-evaluation/      Evaluation fixtures, metrics, and dashboard
+src/evaluation/  Sample questions, metrics, and dashboard
+Tests/           Full local evaluation dataset, when present
 knowledge-base/  Markdown source documents
 notebooks/       Original experiment notebook
 ```
 
 ## Evaluation
 
-The evaluator uses the bundled sample questions by default. If present, `evaluation/tests.local.jsonl` takes precedence. The original local dataset includes personnel and contract questions and needs the full local corpus for comparable scores.
+The evaluator uses the bundled sample questions by default. If present, `Tests/tests.local.jsonl` takes precedence. The original local dataset includes personnel and contract questions and needs the full local corpus for comparable scores. Run `uv run eval` for the first question or pass a zero-based row number.
+
+On Windows, use the server command above to keep the `rag.exe` launcher free during dependency sync. If a server is already running via `uv run rag`, stop it before syncing.
 
 ```powershell
 uv sync --extra evaluation
-uv run --extra evaluation python -m evaluation.eval 1
-uv run --extra evaluation python -m evaluation.dashboard
+uv run --no-sync eval 1
+uv run --no-sync python -m evaluation.dashboard
 ```
 
 ## Repository and local data

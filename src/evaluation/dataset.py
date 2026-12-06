@@ -3,6 +3,8 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from rag.config import PROJECT_ROOT
+
 DATASET_DIR = Path(__file__).parent
 
 
@@ -17,7 +19,7 @@ class TestQuestion(BaseModel):
 
 def load_tests() -> list[TestQuestion]:
     """Load test questions from JSONL file."""
-    path = DATASET_DIR / "tests.local.jsonl"
+    path = PROJECT_ROOT / "Tests" / "tests.local.jsonl"
     if not path.is_file():
         path = DATASET_DIR / "tests.jsonl"
     with path.open(encoding="utf-8") as file:
