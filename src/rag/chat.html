@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Insurellm Assistant</title>
+  <style>
+    body { font: 1rem/1.55 system-ui, sans-serif; color: #172535; background: #f4f6f8; margin: 0; }
+    main { max-width: 70rem; margin: auto; padding: 2rem 1rem; }
+    .panels { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem; }
+    section { background: white; padding: 1.25rem; border: 1px solid #d7dfe6; border-radius: .75rem; min-width: 0; }
+    h2 { margin-top: 0; font-size: 1.15rem; }
+    #conversation, #sources { max-height: 55vh; overflow: auto; }
+    p, summary { overflow-wrap: anywhere; white-space: pre-wrap; }
+    details { border-top: 1px solid #d7dfe6; padding: .75rem 0; }
+    form { display: flex; gap: .5rem; margin-top: 1rem; }
+    input, button { font: inherit; border-radius: .4rem; padding: .5rem .75rem; }
+    input { flex: 1; min-width: 0; border: 1px solid #7e8a97; }
+    button { background: #124c60; color: white; border: 0; cursor: pointer; }
+    button:disabled { opacity: .6; }
+    #status { color: #983322; }
+    @media (max-width: 45rem) { .panels { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Insurellm Assistant</h1>
+    <div class="panels">
+      <section>
+        <h2>Conversation</h2>
+        <div id="conversation" role="log" aria-label="Conversation"></div>
+        <form id="chat-form">
+          <input id="question" aria-label="Question" placeholder="Ask about Insurellm…" required>
+          <button type="submit">Send</button>
+        </form>
+        <div id="status" role="status"></div>
+      </section>
+      <section>
+        <h2>Retrieved sources</h2>
+        <div id="sources"></div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const form = document.querySelector('#chat-form');
+    const question = document.querySelector('#question');
+    const send = form.querySelector('button');
+    const conversation = document.querySelector('#conversation');
+    const sources = document.querySelector('#sources');
+    const status = document.querySelector('#status');
+    const history = [];
+
+    function showMessage(label, content) {
+      const message = document.createElement('p');
+      const name = document.createElement('strong');
+      name.textContent = label + ' ';
+      message.append(name, content);
+      conversation.append(message);
+      conversation.scrollTop = conversation.scrollHeight;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const text = question.value.trim();
+      if (!text || send.disabled) return;
+      send.disabled = true;
+      status.textContent = 'Waiting for an answer…';
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: text, history }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(typeof result.detail === 'string' ? result.detail : 'Request failed.');
+        }
+        history.push({ role: 'user', content: text }, { role: 'assistant', content: result.answer });
+        showMessage('You', text);
+        showMessage('Assistant', result.answer);
+        question.value = '';
+        sources.replaceChildren(...result.sources.map((source) => {
+          const details = document.createElement('details');
+          const title = document.createElement('summary');
+          const content = document.createElement('p');
+          title.textContent = source.source;
+          content.textContent = source.content;
+          details.append(title, content);
+          return details;
+        }));
+        if (!result.sources.length) sources.textContent = 'No sources retrieved.';
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        send.disabled = false;
+        question.focus();
+      }
+    });
+  </script>
+</body>
+</html>
